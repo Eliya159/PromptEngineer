@@ -1100,6 +1100,13 @@ export default function App() {
             soundEngine.playClick(1.18);
             setAchievementsOpen(true);
           }}
+          onOpenTutorial={() => {
+            soundEngine.playClick(1.15);
+            switchLevel(1);
+            setFeedback(null);
+            setTutorialStep(0);
+            setTutorialOpen(true);
+          }}
         />
       )}
 
@@ -1483,17 +1490,46 @@ export default function App() {
             </div>
           </div>
 
-          {/* Live Environmental Hazard Forecast Strip (dual-coded icon + Hebrew label) */}
+          {/* Live Environmental Hazard Forecast Strip + Tutorial Button (natural flow below Top HUD, never overlaps!) */}
           {(screen === 'playing' || screen === 'speedrun') && (() => {
             const activeHazards = new Set(
               currentLevel.steps.flatMap((st) => st.dynamicHazards ?? []),
             );
-            if (activeHazards.size === 0) return null;
+            const showTutorialBtn =
+              screen === 'playing' &&
+              !(currentLevelId === 1 && tutorialOpen) &&
+              !shopOpen &&
+              !worldMapOpen &&
+              !dailyOpen &&
+              !stickersOpen &&
+              !achievementsOpen &&
+              !speedrunSetupOpen;
+            if (activeHazards.size === 0 && !showTutorialBtn) return null;
             return (
               <div
                 data-testid="hazard-forecast-bar"
                 className="flex flex-wrap items-center gap-1.5 px-3 pt-0.5 pointer-events-none"
               >
+                {showTutorialBtn && (
+                  <button
+                    type="button"
+                    data-testid="hud-tutorial-btn"
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      soundEngine.playClick(1.12);
+                      if (currentLevelId !== 1) {
+                        switchLevel(1);
+                      }
+                      setFeedback(null);
+                      setTutorialStep(0);
+                      setTutorialOpen(true);
+                    }}
+                    className="pointer-events-auto toy-btn inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-[#eff6ff] border-2 border-[#2563eb] text-[#1d4ed8] px-3 py-1 text-xs font-black shadow-[0_3px_0_rgba(30,58,138,0.2)] cursor-pointer transition-colors"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>הדרכה</span>
+                  </button>
+                )}
                 {activeHazards.has('wind_gust') && (
                   <div className="inline-flex items-center gap-1 rounded-xl bg-sky-50/95 text-sky-900 border-2 border-sky-400 px-2.5 py-0.5 text-xs font-extrabold shadow-[0_2px_0_rgba(14,116,144,0.2)]">
                     <Wind className="w-3.5 h-3.5 text-sky-600 shrink-0" />
@@ -1565,32 +1601,6 @@ export default function App() {
               setProgress((prev) => updateTutorialCompleted(prev, true));
             }}
           />
-        )}
-
-      {/* Stage 1 Replay Tutorial Button (keeps Top HUD compact and single-row) */}
-      {screen === 'playing' &&
-        currentLevelId === 1 &&
-        !tutorialOpen &&
-        !shopOpen &&
-        !worldMapOpen &&
-        !dailyOpen &&
-        !stickersOpen &&
-        !achievementsOpen &&
-        !speedrunSetupOpen && (
-          <button
-            type="button"
-            data-testid="hud-tutorial-btn"
-            onClick={() => {
-              soundEngine.playClick(1.12);
-              setFeedback(null);
-              setTutorialStep(0);
-              setTutorialOpen(true);
-            }}
-            className="fixed top-[64px] right-3 z-20 inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-[#eff6ff] border-2 border-[#2563eb] text-[#1d4ed8] px-3 py-1 text-xs font-black shadow-[0_3px_0_rgba(30,58,138,0.2)] cursor-pointer transition-colors"
-          >
-            <HelpCircle className="w-3.5 h-3.5 shrink-0" />
-            <span>הדרכה</span>
-          </button>
         )}
 
       {/* Daily Sandbox Patent Challenges Drawer & Active Challenge Card */}

@@ -1,4 +1,4 @@
-import { Award, Boxes, Gift, Globe2, Music, ShieldCheck, ShoppingBag, Timer, Trophy } from 'lucide-react';
+import { Award, Boxes, Gift, Globe2, HelpCircle, Music, ShieldCheck, ShoppingBag, Timer, Trophy } from 'lucide-react';
 import { GLOBAL_ACHIEVEMENTS } from '../game/achievements';
 import { SPECIAL_CARDS } from '../game/dailySystem';
 import { LEVELS } from '../game/levels';
@@ -28,6 +28,7 @@ interface TitleScreenProps {
   onOpenShop: () => void;
   onOpenStickers: () => void;
   onOpenAchievements: () => void;
+  onOpenTutorial: () => void;
 }
 
 export function TitleScreen({
@@ -51,6 +52,7 @@ export function TitleScreen({
   onOpenShop,
   onOpenStickers,
   onOpenAchievements,
+  onOpenTutorial,
 }: TitleScreenProps) {
   const rankInfo = getRankInfo(totalXp);
 
@@ -99,6 +101,18 @@ export function TitleScreen({
             <Trophy className="w-4 h-4 shrink-0" />
             <span className="font-display font-extrabold text-xs md:text-sm">
               הישגים ({unlockedAchievementsCount}/{GLOBAL_ACHIEVEMENTS.length})
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="title-tutorial-btn"
+            onClick={onOpenTutorial}
+            className="toy-btn inline-flex items-center gap-1.5 rounded-xl bg-[#eff6ff] hover:bg-[#dbeafe] text-[#1d4ed8] px-3 py-1.5 border-2 border-[#2563eb] shadow-[0_3px_0_rgba(30,58,138,0.18)] cursor-pointer whitespace-nowrap"
+          >
+            <HelpCircle className="w-4 h-4 shrink-0" />
+            <span className="font-display font-extrabold text-xs md:text-sm">
+              הדרכה
             </span>
           </button>
         </div>
