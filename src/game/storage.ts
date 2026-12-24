@@ -50,6 +50,7 @@ export function createDefaultSave(): SaveProgress {
     usedTraits: [],
     perfectPrecisionCount: 0,
     unlockedAchievements: [],
+    tutorialCompleted: false,
     daily: createFreshDailyState(),
   };
 }
@@ -162,6 +163,7 @@ export function loadProgress(): SaveProgress {
       unlockedAchievements: Array.isArray(parsed.unlockedAchievements)
         ? Array.from(new Set(parsed.unlockedAchievements))
         : [],
+      tutorialCompleted: Boolean(parsed.tutorialCompleted),
       daily: createFreshDailyState(undefined, parsed.daily),
     };
   } catch {
@@ -445,6 +447,12 @@ export function updateMusicMuted(prev: SaveProgress, musicMuted: boolean): SaveP
 
 export function updateTeacherUnlockAll(prev: SaveProgress, enabled: boolean): SaveProgress {
   const next: SaveProgress = { ...prev, teacherUnlockAll: enabled };
+  saveProgress(next);
+  return next;
+}
+
+export function updateTutorialCompleted(prev: SaveProgress, completed: boolean): SaveProgress {
+  const next: SaveProgress = { ...prev, tutorialCompleted: completed };
   saveProgress(next);
   return next;
 }

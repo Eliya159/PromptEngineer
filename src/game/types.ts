@@ -415,6 +415,7 @@ export interface SaveProgress {
   usedTraits: PromptTrait[];
   perfectPrecisionCount: number;
   unlockedAchievements: string[];
+  tutorialCompleted: boolean;
 }
 
 export interface RunStatsSnapshot {

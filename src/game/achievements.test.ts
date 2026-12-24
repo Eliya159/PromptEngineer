@@ -14,6 +14,7 @@ import {
   createDefaultSave,
   recordCatalogUsage,
   recordStreakOutcome,
+  updateTutorialCompleted,
 } from './storage';
 
 test('GLOBAL_ACHIEVEMENTS has 12 unique badges covering streaks, catalog, mastery, and collector', () => {
@@ -85,4 +86,13 @@ test('catalog achievements unlock when all 16 objects, 11 materials, and 15 trai
     assert.equal(it?.unlocked, true);
     assert.equal(it?.pct, 100);
   }
+});
+
+test('tutorialCompleted defaults to false and toggles cleanly via updateTutorialCompleted', () => {
+  const initial = createDefaultSave();
+  assert.equal(initial.tutorialCompleted, false);
+  const completed = updateTutorialCompleted(initial, true);
+  assert.equal(completed.tutorialCompleted, true);
+  const reopened = updateTutorialCompleted(completed, false);
+  assert.equal(reopened.tutorialCompleted, false);
 });

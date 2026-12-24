@@ -8,6 +8,7 @@ import {
   FlaskConical,
   Gift,
   Globe2,
+  HelpCircle,
   Music,
   Pause,
   RotateCcw,
@@ -31,6 +32,7 @@ import { StarIcon } from './components/GameIcons';
 import { PromptDock } from './components/PromptDock';
 import { SandboxPatentPanel } from './components/SandboxPatentPanel';
 import { ShopDrawer } from './components/ShopDrawer';
+import { StageOneTutorial, type TutorialStep } from './components/StageOneTutorial';
 import { StickerAlbumModal, StickerUnlockToast } from './components/StickerAlbumModal';
 import { TitleScreen } from './components/TitleScreen';
 import { WorldMapModal } from './components/WorldMapModal';
@@ -95,6 +97,7 @@ import {
   updateMusicMuted,
   updateMuted,
   updateTeacherUnlockAll,
+  updateTutorialCompleted,
 } from './game/storage';
 import type {
   AchievementDef,
@@ -213,6 +216,8 @@ export default function App() {
   const [albumInitialTab, setAlbumInitialTab] = useState<'stickers' | 'cards'>('stickers');
   const [toastStickers, setToastStickers] = useState<StickerDef[]>([]);
   const [toastAchievements, setToastAchievements] = useState<AchievementDef[]>([]);
+  const [tutorialOpen, setTutorialOpen] = useState<boolean>(() => !progress.tutorialCompleted);
+  const [tutorialStep, setTutorialStep] = useState<TutorialStep>(0);
   const [webglError, setWebglError] = useState<string | null>(null);
   const achToastTimerRef = useRef<number | null>(null);
   const progressRef = useRef<SaveProgress>(progress);
@@ -433,6 +438,10 @@ export default function App() {
       setVictoryStats(null);
       setHasSandboxObject(false);
       setSandboxStatusText(null);
+      if (targetLvl.id === 1 && !progressRef.current.tutorialCompleted) {
+        setTutorialStep(0);
+        setTutorialOpen(true);
+      }
       resetInputsForLevel(targetLvl.steps.length);
       sceneRef.current?.loadLevel(targetLvl.id);
       setScreen('playing');
@@ -486,6 +495,10 @@ export default function App() {
     setSandboxStatusText(null);
     setSlots(createEmptySlots(currentLevel.steps.length));
     setActiveSlotIndex(0);
+    if (currentLevelId === 1 && !progressRef.current.tutorialCompleted) {
+      setTutorialStep(0);
+      setTutorialOpen(true);
+    }
     sceneRef.current?.setMode('playing');
     sceneRef.current?.loadLevel(currentLevelId);
   }, [currentLevel.steps.length, currentLevelId]);
@@ -782,6 +795,10 @@ export default function App() {
       const nextAttempt = attempts + 1;
       setAttempts(nextAttempt);
       setFeedback(null);
+      if (screen === 'playing' && currentLevelId === 1 && tutorialOpen) {
+        setTutorialOpen(false);
+        setProgress((prev) => updateTutorialCompleted(prev, true));
+      }
       setIsSimulating(true);
 
       const evaluation = evaluatePromptForLevel(currentLevelId, promptText, nextAttempt);
@@ -927,6 +944,7 @@ export default function App() {
       screen,
       showStickerToast,
       spawnInSandbox,
+      tutorialOpen,
       unlockAchievementsIfReady,
     ],
   );
@@ -1509,6 +1527,70 @@ export default function App() {
         feedback &&
         !feedback.passed && (
           <FeedbackBanner result={feedback} onDismiss={() => setFeedback(null)} />
+        )}
+
+      {/* Stage 1 Interactive Onboarding Tutorial */}
+      {screen === 'playing' &&
+        currentLevelId === 1 &&
+        tutorialOpen &&
+        !isSimulating &&
+        !feedback &&
+        !shopOpen &&
+        !worldMapOpen &&
+        !dailyOpen &&
+        !stickersOpen &&
+        !achievementsOpen &&
+        !speedrunSetupOpen && (
+          <StageOneTutorial
+            step={tutorialStep}
+            ageMode={progress.ageMode}
+            slot={slots[0] ?? { object: null, material: null, trait: null }}
+            freeText={freeText}
+            onStepChange={(nextStep) => {
+              soundEngine.playClick(1.1);
+              setTutorialStep(nextStep);
+            }}
+            onFillSamplePrompt={(sample) => {
+              soundEngine.playClick(1.2);
+              setFreeText(sample);
+            }}
+            onFinish={() => {
+              soundEngine.playClick(1.25);
+              setTutorialOpen(false);
+              setProgress((prev) => updateTutorialCompleted(prev, true));
+            }}
+            onSkip={() => {
+              soundEngine.playClick(0.95);
+              setTutorialOpen(false);
+              setProgress((prev) => updateTutorialCompleted(prev, true));
+            }}
+          />
+        )}
+
+      {/* Stage 1 Replay Tutorial Button (keeps Top HUD compact and single-row) */}
+      {screen === 'playing' &&
+        currentLevelId === 1 &&
+        !tutorialOpen &&
+        !shopOpen &&
+        !worldMapOpen &&
+        !dailyOpen &&
+        !stickersOpen &&
+        !achievementsOpen &&
+        !speedrunSetupOpen && (
+          <button
+            type="button"
+            data-testid="hud-tutorial-btn"
+            onClick={() => {
+              soundEngine.playClick(1.12);
+              setFeedback(null);
+              setTutorialStep(0);
+              setTutorialOpen(true);
+            }}
+            className="fixed top-[64px] right-3 z-20 inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-[#eff6ff] border-2 border-[#2563eb] text-[#1d4ed8] px-3 py-1 text-xs font-black shadow-[0_3px_0_rgba(30,58,138,0.2)] cursor-pointer transition-colors"
+          >
+            <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>הדרכה</span>
+          </button>
         )}
 
       {/* Daily Sandbox Patent Challenges Drawer & Active Challenge Card */}
