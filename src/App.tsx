@@ -213,6 +213,7 @@ export default function App() {
   const [albumInitialTab, setAlbumInitialTab] = useState<'stickers' | 'cards'>('stickers');
   const [toastStickers, setToastStickers] = useState<StickerDef[]>([]);
   const [toastAchievements, setToastAchievements] = useState<AchievementDef[]>([]);
+  const [webglError, setWebglError] = useState<string | null>(null);
   const achToastTimerRef = useRef<number | null>(null);
   const progressRef = useRef<SaveProgress>(progress);
   progressRef.current = progress;
@@ -335,30 +336,37 @@ export default function App() {
   useEffect(() => {
     const el = canvasMountRef.current;
     if (!el) return;
-    const engine = new PromptArchitectScene(el);
-    sceneRef.current = engine;
-    engine.setCosmetics(
-      progress.equippedHat,
-      progress.equippedColor,
-      progress.equippedPet,
-      progress.equippedTrail,
-    );
+    let engine: PromptArchitectScene | null = null;
+    try {
+      engine = new PromptArchitectScene(el);
+      sceneRef.current = engine;
+      setWebglError(null);
+      engine.setCosmetics(
+        progress.equippedHat,
+        progress.equippedColor,
+        progress.equippedPet,
+        progress.equippedTrail,
+      );
 
-    const params =
-      typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-    if (params?.get('sandbox') === '1') {
-      engine.setMode('sandbox');
-      engine.loadSandbox();
-    } else if (params?.get('autostart') === '1') {
-      engine.setMode('playing');
-      engine.loadLevel(currentLevelId);
-    } else {
-      engine.setMode('title');
-      engine.loadLevel(currentLevelId);
+      const params =
+        typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+      if (params?.get('sandbox') === '1') {
+        engine.setMode('sandbox');
+        engine.loadSandbox();
+      } else if (params?.get('autostart') === '1') {
+        engine.setMode('playing');
+        engine.loadLevel(currentLevelId);
+      } else {
+        engine.setMode('title');
+        engine.loadLevel(currentLevelId);
+      }
+    } catch (err) {
+      console.error('Failed to initialize 3D scene:', err);
+      setWebglError(err instanceof Error ? err.message : 'שגיאה באתחול תלת-ממד (WebGL)');
     }
 
     return () => {
-      engine.dispose();
+      engine?.dispose();
       sceneRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1017,6 +1025,20 @@ export default function App() {
         data-testid="three-canvas-mount"
         className="fixed inset-0 w-full h-full cursor-grab active:cursor-grabbing"
       />
+
+      {webglError && (
+        <div
+          dir="rtl"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92vw] rounded-2xl bg-[#fef2f2] border-2 border-[#ef4444] shadow-[0_6px_0_rgba(185,28,28,0.25)] px-4 py-3 text-center"
+        >
+          <div className="font-display font-black text-sm text-[#991b1b]">
+            לא ניתן להפעיל את גרפיקת התלת-ממד (WebGL) בדפדפן זה
+          </div>
+          <div className="text-xs font-medium text-[#7f1d1d] mt-1">
+            הפעילו האצת חומרה בהגדרות הדפדפן או נסו דפדפן עדכני יותר ({webglError})
+          </div>
+        </div>
+      )}
 
       {/* Title Screen Overlay */}
       {screen === 'title' && !shopOpen && (
